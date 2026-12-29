@@ -1,0 +1,3059 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#0b1120">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="description" content="VozPlanta — Notas de voz a texto y respaldo de audio 100% offline para uso industrial en planta.">
+  <title>VozPlanta — Notas de Voz de Planta</title>
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
+  <link rel="apple-touch-icon" href="./icon-192.png">
+  <style>
+    :root {
+      --bg: #0b1120;
+      --surface: #111a2e;
+      --surface-2: #17233b;
+      --surface-3: #1e2d4a;
+      --border: #263859;
+      --text: #f1f5f9;
+      --text-muted: #94a3b8;
+      --text-dim: #64748b;
+      --cobalt: #3b82f6;
+      --cobalt-strong: #2563eb;
+      --cobalt-soft: rgba(59, 130, 246, 0.16);
+      --amber: #facc15;
+      --amber-soft: rgba(250, 204, 21, 0.14);
+      --green: #22c55e;
+      --green-soft: rgba(34, 197, 94, 0.14);
+      --red: #ef4444;
+      --red-soft: rgba(239, 68, 68, 0.16);
+      --purple: #a78bfa;
+      --purple-soft: rgba(167, 139, 250, 0.15);
+      --cyan: #38bdf8;
+      --cyan-soft: rgba(56, 189, 248, 0.15);
+      --radius: 14px;
+      --radius-sm: 10px;
+      --shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+      --dock-h: 96px;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, "Helvetica Neue", sans-serif;
+      font-size: 16px;
+      line-height: 1.45;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    button, input, textarea, select {
+      font-family: inherit;
+      font-size: 16px;
+      color: inherit;
+    }
+
+    button {
+      cursor: pointer;
+      border: none;
+      background: none;
+    }
+
+    button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible {
+      outline: 2px solid var(--amber);
+      outline-offset: 2px;
+    }
+
+    /* Header */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(11, 17, 32, 0.94);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 14px;
+      padding-top: max(10px, env(safe-area-inset-top));
+    }
+
+    .topbar-inner {
+      max-width: 1120px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .brand-logo {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: var(--surface);
+      border: 1px solid rgba(59, 130, 246, 0.45);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .brand-text h1 {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      line-height: 1.1;
+    }
+
+    .brand-sub {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 2px;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 99px;
+      background: var(--green);
+      display: inline-block;
+    }
+
+    .status-dot.warn { background: var(--amber); }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .icon-btn {
+      min-height: 44px;
+      padding: 0 12px;
+      border-radius: 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13px;
+      font-weight: 700;
+      transition: background 0.15s, border-color 0.15s, transform 0.1s;
+    }
+
+    .icon-btn:active { transform: scale(0.97); }
+    .icon-btn:hover { background: var(--surface-2); border-color: var(--cobalt); }
+    .icon-btn .btn-label { display: none; }
+
+    /* Container */
+    .container {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 12px 14px calc(var(--dock-h) + 38px + env(safe-area-inset-bottom));
+    }
+
+    /* Notice banner for file:// or insecure context */
+    .env-banner {
+      display: none;
+      align-items: flex-start;
+      gap: 10px;
+      background: var(--amber-soft);
+      border: 1px solid rgba(250, 204, 21, 0.45);
+      border-radius: var(--radius);
+      padding: 12px 14px;
+      margin-bottom: 12px;
+      font-size: 13px;
+      line-height: 1.4;
+    }
+
+    .env-banner.show { display: flex; }
+
+    .env-banner strong { color: var(--amber); }
+    .env-banner-body { flex: 1; min-width: 0; }
+    .env-banner-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .btn-mini {
+      min-height: 36px;
+      padding: 0 12px;
+      border-radius: 9px;
+      font-size: 12px;
+      font-weight: 700;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+    }
+
+    .btn-mini.amber {
+      background: var(--amber);
+      color: #0b1120;
+      border-color: var(--amber);
+    }
+
+    .btn-mini.cobalt {
+      background: var(--cobalt);
+      color: #fff;
+      border-color: var(--cobalt);
+    }
+
+    .close-x {
+      min-width: 36px;
+      min-height: 36px;
+      border-radius: 8px;
+      display: grid;
+      place-items: center;
+      color: var(--text-muted);
+      flex-shrink: 0;
+    }
+
+    .close-x:hover { background: rgba(255, 255, 255, 0.08); color: var(--text); }
+
+    /* Filters */
+    .filters-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px;
+      margin-bottom: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .search-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .search-wrap {
+      position: relative;
+      flex: 1;
+      min-width: 0;
+    }
+
+    .search-wrap svg {
+      position: absolute;
+      left: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--text-dim);
+      pointer-events: none;
+    }
+
+    .search-input {
+      width: 100%;
+      min-height: 44px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 0 38px 0 38px;
+      font-size: 15px;
+      color: var(--text);
+    }
+
+    .search-input::placeholder { color: var(--text-dim); }
+
+    .search-clear {
+      position: absolute;
+      right: 4px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 36px;
+      height: 36px;
+      border-radius: 8px;
+      display: none;
+      place-items: center;
+      color: var(--text-muted);
+    }
+
+    .search-clear.show { display: grid; }
+
+    .cat-pills {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 2px;
+      scrollbar-width: none;
+    }
+    .cat-pills::-webkit-scrollbar { display: none; }
+
+    .pill {
+      min-height: 38px;
+      padding: 0 13px;
+      border-radius: 99px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      font-size: 13px;
+      font-weight: 700;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: all 0.15s;
+    }
+
+    .pill.active {
+      background: var(--cobalt);
+      border-color: var(--cobalt);
+      color: #fff;
+    }
+
+    .filter-row-bottom {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .seg-group {
+      display: inline-flex;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 3px;
+      gap: 2px;
+    }
+
+    .seg-btn {
+      min-height: 34px;
+      padding: 0 11px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+
+    .seg-btn.active {
+      background: var(--surface-3);
+      color: var(--amber);
+    }
+
+    .count-badge {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-muted);
+      padding: 4px 10px;
+      border-radius: 99px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+    }
+
+    /* Notes list */
+    .notes-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+
+    .note-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      transition: border-color 0.15s, opacity 0.2s;
+    }
+
+    .note-card.done {
+      opacity: 0.72;
+      border-color: rgba(34, 197, 94, 0.35);
+    }
+
+    .note-head {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .check-btn {
+      width: 30px;
+      height: 30px;
+      border-radius: 9px;
+      border: 2px solid var(--border);
+      background: var(--bg);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      transition: all 0.15s;
+    }
+
+    .note-card.done .check-btn {
+      background: var(--green);
+      border-color: var(--green);
+      color: #0b1120;
+    }
+
+    .note-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      flex: 1;
+      min-width: 0;
+    }
+
+    .cat-badge {
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      padding: 3px 8px;
+      border-radius: 6px;
+      border: 1px solid transparent;
+    }
+
+    .cat-Incidencia { background: var(--red-soft); color: #fca5a5; border-color: rgba(239,68,68,0.35); }
+    .cat-Tarea { background: var(--amber-soft); color: var(--amber); border-color: rgba(250,204,21,0.35); }
+    .cat-Referencia { background: var(--cyan-soft); color: #7dd3fc; border-color: rgba(56,189,248,0.35); }
+    .cat-Parte { background: var(--purple-soft); color: #c4b5fd; border-color: rgba(167,139,250,0.35); }
+    .cat-General { background: var(--cobalt-soft); color: #93c5fd; border-color: rgba(59,130,246,0.35); }
+
+    .note-time {
+      font-size: 12px;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .audio-tag {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--amber);
+      background: rgba(250, 204, 21, 0.12);
+      padding: 2px 7px;
+      border-radius: 6px;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .note-text {
+      margin: 0;
+      font-size: 16px;
+      line-height: 1.48;
+      color: var(--text);
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .note-card.done .note-text {
+      text-decoration: line-through;
+      color: var(--text-muted);
+    }
+
+    /* Extracted Chips */
+    .chips-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .chip {
+      min-height: 34px;
+      padding: 0 11px;
+      border-radius: 99px;
+      background: var(--bg);
+      border: 1px solid rgba(59, 130, 246, 0.45);
+      color: #93c5fd;
+      font-size: 13px;
+      font-weight: 700;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: transform 0.1s, background 0.15s;
+    }
+
+    .chip:active { transform: scale(0.95); background: var(--cobalt-soft); }
+    .chip.amber { border-color: rgba(250, 204, 21, 0.5); color: var(--amber); }
+
+    /* Raw original text collapsible */
+    .raw-details {
+      background: rgba(11, 17, 32, 0.6);
+      border: 1px dashed var(--border);
+      border-radius: 9px;
+      padding: 6px 10px;
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    .raw-details summary {
+      cursor: pointer;
+      font-weight: 700;
+      font-size: 12px;
+      color: var(--text-muted);
+      list-style: none;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-height: 28px;
+    }
+
+    .raw-details summary::-webkit-details-marker { display: none; }
+    .raw-details[open] summary { color: var(--cobalt); margin-bottom: 6px; }
+    .raw-text-box {
+      white-space: pre-wrap;
+      word-break: break-word;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+
+    /* Audio player */
+    .audio-box {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 6px 8px;
+    }
+
+    .audio-box audio {
+      flex: 1;
+      height: 36px;
+      min-width: 0;
+    }
+
+    .audio-del-btn {
+      min-height: 36px;
+      padding: 0 9px;
+      border-radius: 8px;
+      background: var(--red-soft);
+      color: #fca5a5;
+      font-size: 12px;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    /* Note actions */
+    .note-actions {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      border-top: 1px solid rgba(38, 56, 89, 0.7);
+      padding-top: 10px;
+    }
+
+    .act-btn {
+      min-height: 40px;
+      border-radius: 9px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      transition: background 0.15s, transform 0.1s;
+    }
+
+    .act-btn:active { transform: scale(0.96); }
+    .act-btn:hover { background: var(--surface-3); }
+    .act-btn.danger { color: #fca5a5; }
+    .act-btn.danger:hover { background: var(--red-soft); border-color: rgba(239,68,68,0.45); }
+    .act-btn.wa { color: #86efac; }
+
+    /* Empty state */
+    .empty-state {
+      background: var(--surface);
+      border: 1px dashed var(--border);
+      border-radius: var(--radius);
+      padding: 36px 20px;
+      text-align: center;
+      color: var(--text-muted);
+    }
+
+    .empty-icon {
+      width: 56px;
+      height: 56px;
+      border-radius: 16px;
+      background: var(--cobalt-soft);
+      color: var(--cobalt);
+      display: grid;
+      place-items: center;
+      margin: 0 auto 12px;
+    }
+
+    .empty-state h2 {
+      margin: 0 0 6px;
+      font-size: 18px;
+      color: var(--text);
+    }
+
+    .empty-state p {
+      margin: 0 auto 16px;
+      max-width: 380px;
+      font-size: 14px;
+    }
+
+    .empty-btns {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px;
+    }
+
+    /* Live recording overlay drawer above dock */
+    .rec-panel {
+      position: fixed;
+      left: 50%;
+      transform: translateX(-50%);
+      bottom: calc(var(--dock-h) + 8px + env(safe-area-inset-bottom));
+      width: min(680px, calc(100% - 20px));
+      background: #10192b;
+      border: 2px solid var(--red);
+      border-radius: 18px;
+      padding: 14px;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.7);
+      z-index: 48;
+      display: none;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .rec-panel.show { display: flex; }
+
+    .rec-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .rec-status {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 800;
+      font-size: 14px;
+      color: #fca5a5;
+    }
+
+    .rec-dot {
+      width: 11px;
+      height: 11px;
+      border-radius: 99px;
+      background: var(--red);
+      animation: pulseDot 1s infinite;
+    }
+
+    @keyframes pulseDot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.4; transform: scale(0.8); }
+    }
+
+    .rec-timer {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 16px;
+      font-weight: 800;
+      color: var(--amber);
+    }
+
+    .rec-mode-note {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .wave-bars {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      height: 22px;
+    }
+
+    .wave-bar {
+      width: 4px;
+      border-radius: 4px;
+      background: var(--amber);
+      animation: wave 0.9s ease-in-out infinite;
+    }
+    .wave-bar:nth-child(2) { animation-delay: 0.15s; background: var(--cobalt); }
+    .wave-bar:nth-child(3) { animation-delay: 0.3s; }
+    .wave-bar:nth-child(4) { animation-delay: 0.45s; background: var(--cobalt); }
+    .wave-bar:nth-child(5) { animation-delay: 0.2s; }
+
+    @keyframes wave {
+      0%, 100% { height: 6px; }
+      50% { height: 22px; }
+    }
+
+    .live-transcript {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      min-height: 64px;
+      max-height: 140px;
+      overflow-y: auto;
+      font-size: 15px;
+      color: var(--text);
+    }
+
+    .live-transcript .interim { color: var(--amber); opacity: 0.85; }
+    .live-transcript .placeholder { color: var(--text-dim); font-style: italic; }
+
+    .rec-btns {
+      display: flex;
+      gap: 8px;
+      justify-content: flex-end;
+    }
+
+    /* Bottom thumb-zone dock */
+    .dock {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 45;
+      background: linear-gradient(to top, rgba(11, 17, 32, 0.98) 70%, rgba(11, 17, 32, 0.82));
+      backdrop-filter: blur(12px);
+      border-top: 1px solid var(--border);
+      padding: 10px 16px calc(12px + env(safe-area-inset-bottom));
+    }
+
+    .dock-inner {
+      max-width: 680px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .dock-side-btn {
+      min-height: 52px;
+      border-radius: 14px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 700;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      padding: 6px 8px;
+      transition: background 0.15s, border-color 0.15s, transform 0.1s;
+    }
+
+    .dock-side-btn:hover { background: var(--surface-2); border-color: var(--cobalt); }
+    .dock-side-btn:active { transform: scale(0.96); }
+    .dock-side-btn.amber-tint { border-color: rgba(250, 204, 21, 0.35); color: var(--amber); }
+
+    .mic-btn {
+      width: 74px;
+      height: 74px;
+      border-radius: 99px;
+      background: linear-gradient(145deg, var(--cobalt), var(--cobalt-strong));
+      border: 3px solid rgba(255, 255, 255, 0.18);
+      color: #fff;
+      display: grid;
+      place-items: center;
+      box-shadow: 0 0 0 6px rgba(59, 130, 246, 0.2), 0 12px 28px rgba(37, 99, 235, 0.5);
+      transition: transform 0.12s, background 0.2s, box-shadow 0.2s;
+      position: relative;
+    }
+
+    .mic-btn:active { transform: scale(0.93); }
+
+    .mic-btn.recording {
+      background: linear-gradient(145deg, #ef4444, #dc2626);
+      box-shadow: 0 0 0 8px rgba(239, 68, 68, 0.26), 0 12px 28px rgba(220, 38, 38, 0.55);
+      animation: micPulse 1.25s infinite;
+    }
+
+    @keyframes micPulse {
+      0%, 100% { box-shadow: 0 0 0 6px rgba(239, 68, 68, 0.26), 0 12px 28px rgba(220, 38, 38, 0.55); }
+      50% { box-shadow: 0 0 0 14px rgba(239, 68, 68, 0.08), 0 12px 28px rgba(220, 38, 38, 0.55); }
+    }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background: rgba(4, 8, 18, 0.78);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+      padding: 12px;
+    }
+
+    .modal-backdrop.open { display: flex; }
+
+    .modal {
+      width: min(640px, 100%);
+      max-height: 90vh;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: var(--shadow);
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--border);
+      gap: 10px;
+    }
+
+    .modal-header h2 {
+      margin: 0;
+      font-size: 17px;
+      font-weight: 800;
+    }
+
+    .modal-body {
+      padding: 14px 16px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .modal-footer {
+      padding: 12px 16px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      gap: 8px;
+      background: rgba(11, 17, 32, 0.45);
+    }
+
+    .field-label {
+      display: block;
+      font-size: 12px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+
+    .textarea, .input, .select {
+      width: 100%;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 10px 12px;
+      color: var(--text);
+      font-size: 15px;
+    }
+
+    .textarea {
+      min-height: 96px;
+      resize: vertical;
+      line-height: 1.45;
+    }
+
+    .btn {
+      min-height: 44px;
+      padding: 0 16px;
+      border-radius: 11px;
+      font-size: 14px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      transition: background 0.15s, transform 0.1s;
+    }
+
+    .btn:active { transform: scale(0.97); }
+    .btn.primary { background: var(--cobalt); border-color: var(--cobalt); color: #fff; }
+    .btn.amber { background: var(--amber); border-color: var(--amber); color: #0b1120; }
+    .btn.danger { background: var(--red); border-color: var(--red); color: #fff; }
+    .btn.ghost { background: transparent; border-color: var(--border); }
+
+    .preview-box {
+      background: var(--bg);
+      border: 1px solid rgba(59, 130, 246, 0.35);
+      border-radius: 12px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .preview-title {
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--cobalt);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .samples-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    /* Glossary */
+    .glossary-add {
+      display: grid;
+      grid-template-columns: 1fr 1fr auto;
+      gap: 8px;
+      align-items: end;
+    }
+
+    .glossary-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 300px;
+      overflow-y: auto;
+    }
+
+    .glossary-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-size: 14px;
+    }
+
+    .glossary-pair {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .g-from { color: var(--text-muted); text-decoration: line-through rgba(239, 68, 68, 0.55); }
+    .g-arrow { color: var(--amber); font-weight: 800; }
+    .g-to { color: #93c5fd; font-weight: 700; }
+
+    /* Backup section cards */
+    .info-panel {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .info-panel h3 {
+      margin: 0;
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--amber);
+    }
+
+    .info-panel p {
+      margin: 0;
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .radio-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      font-size: 13px;
+      color: var(--text);
+    }
+
+    .radio-row label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      top: 72px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-16px);
+      background: var(--surface-3);
+      border: 1px solid var(--amber);
+      color: var(--text);
+      padding: 10px 16px;
+      border-radius: 12px;
+      font-size: 14px;
+      font-weight: 700;
+      box-shadow: var(--shadow);
+      z-index: 90;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s, transform 0.2s;
+      max-width: calc(100% - 28px);
+      text-align: center;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    @media (min-width: 600px) {
+      .icon-btn .btn-label { display: inline; }
+      .modal-backdrop { align-items: center; }
+    }
+
+    @media (min-width: 820px) {
+      .notes-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .filters-card {
+        padding: 14px 16px;
+      }
+      .glossary-add {
+        grid-template-columns: 1fr 1fr auto;
+      }
+    }
+
+    @media (max-width: 520px) {
+      .glossary-add {
+        grid-template-columns: 1fr 1fr;
+      }
+      .glossary-add .btn {
+        grid-column: 1 / -1;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-logo" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+            <rect x="7" y="3" width="6" height="10" rx="3" fill="#3b82f6"/>
+            <path d="M5 10.5C5 13.5376 7.23858 16 10 16C12.7614 16 15 13.5376 15 10.5" stroke="#e2e8f0" stroke-width="1.8" stroke-linecap="round"/>
+            <path d="M10 16V20M7.5 20H12.5" stroke="#e2e8f0" stroke-width="1.8" stroke-linecap="round"/>
+            <rect x="17" y="7" width="2.2" height="7" rx="1.1" fill="#facc15"/>
+            <rect x="20.4" y="4.5" width="2.2" height="12" rx="1.1" fill="#facc15"/>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <h1>VozPlanta</h1>
+          <div class="brand-sub">
+            <span class="status-dot" id="envDot"></span>
+            <span id="envStatusText">100% offline · Local</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <button class="icon-btn" id="btnOpenGlossary" type="button" title="Glosario de planta">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+          <span class="btn-label">Glosario</span>
+        </button>
+        <button class="icon-btn" id="btnOpenBackup" type="button" title="Backup y exportación">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          <span class="btn-label">Backup</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="env-banner" id="fileBanner" role="status">
+      <div style="color:var(--amber);flex-shrink:0;margin-top:1px;">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+      </div>
+      <div class="env-banner-body">
+        <strong>Modo archivo local (<code>file://</code>):</strong> el navegador bloquea el micrófono y la instalación PWA en esta ruta. Puedes probar todo lo demás ahora mismo (notas manuales, normalizador de números/referencias, chips, glosario y copia JSON). Para usar la voz, ábrelo en <code>localhost</code> o súbelo a GitHub Pages (<code>https://</code>).
+        <div class="env-banner-actions">
+          <button type="button" class="btn-mini amber" id="btnBannerTestNote">Probar normalizador sin micro</button>
+        </div>
+      </div>
+      <button type="button" class="close-x" id="btnCloseBanner" aria-label="Cerrar aviso">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+
+    <section class="filters-card" aria-label="Filtros de notas">
+      <div class="search-row">
+        <div class="search-wrap">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <input type="search" id="searchInput" class="search-input" placeholder="Buscar texto, referencia o medida..." autocomplete="off">
+          <button type="button" id="searchClear" class="search-clear" aria-label="Limpiar búsqueda">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="cat-pills" id="categoryPills"></div>
+
+      <div class="filter-row-bottom">
+        <div class="seg-group" id="statusFilter" role="group" aria-label="Estado">
+          <button type="button" class="seg-btn active" data-status="pending">Pendientes</button>
+          <button type="button" class="seg-btn" data-status="done">Hechas</button>
+          <button type="button" class="seg-btn" data-status="all">Todas</button>
+        </div>
+
+        <div class="seg-group" id="dateFilter" role="group" aria-label="Fecha">
+          <button type="button" class="seg-btn" data-date="today">Hoy</button>
+          <button type="button" class="seg-btn active" data-date="all">Todas</button>
+        </div>
+
+        <span class="count-badge" id="notesCount">0 notas</span>
+      </div>
+    </section>
+
+    <section id="notesList" class="notes-grid" aria-live="polite"></section>
+  </main>
+
+  <!-- Live Recording Panel -->
+  <div class="rec-panel" id="recPanel" role="region" aria-label="Grabación en vivo">
+    <div class="rec-head">
+      <div class="rec-status">
+        <span class="rec-dot"></span>
+        <span>Grabando</span>
+      </div>
+      <div class="wave-bars" aria-hidden="true">
+        <span class="wave-bar"></span>
+        <span class="wave-bar"></span>
+        <span class="wave-bar"></span>
+        <span class="wave-bar"></span>
+        <span class="wave-bar"></span>
+      </div>
+      <div class="rec-timer" id="recTimer">00:00</div>
+    </div>
+    <div class="rec-mode-note" id="recModeNote">Iniciando captura...</div>
+    <div class="live-transcript" id="liveTranscript">
+      <span class="placeholder">Habla claro cerca del micrófono...</span>
+    </div>
+    <div class="rec-btns">
+      <button type="button" class="btn ghost" id="btnRecCancel">Cancelar</button>
+      <button type="button" class="btn amber" id="btnRecSave">Detener y guardar</button>
+    </div>
+  </div>
+
+  <!-- Fixed Bottom Thumb-Zone Dock -->
+  <nav class="dock" aria-label="Controles rápidos">
+    <div class="dock-inner">
+      <button type="button" class="dock-side-btn" id="btnQuickText">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+        <span>Nota escrita</span>
+      </button>
+
+      <button type="button" class="mic-btn" id="btnMic" aria-label="Grabar nota de voz" title="Iniciar o detener grabación">
+        <svg id="micIconIdle" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/>
+          <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+          <line x1="12" y1="19" x2="12" y2="23"/>
+          <line x1="8" y1="23" x2="16" y2="23"/>
+        </svg>
+        <svg id="micIconStop" width="28" height="28" viewBox="0 0 24 24" fill="currentColor" style="display:none;">
+          <rect x="6" y="6" width="12" height="12" rx="2.5"/>
+        </svg>
+      </button>
+
+      <button type="button" class="dock-side-btn amber-tint" id="btnDockTest">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+        <span>Probar texto</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- Modal: Quick Text / Edit Note -->
+  <div class="modal-backdrop" id="noteModal" aria-hidden="true">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="noteModalTitle">
+      <div class="modal-header">
+        <h2 id="noteModalTitle">Nueva nota escrita</h2>
+        <button type="button" class="close-x" data-close="noteModal" aria-label="Cerrar">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <div>
+          <label class="field-label" for="noteTextInput">Texto de la nota (puedes escribir números o frases dictadas)</label>
+          <textarea id="noteTextInput" class="textarea" placeholder="Ej.: cambiar cuchilla en pulidora ref cuatro cinco uno dos de tres mil por mil ochenta milímetros..."></textarea>
+        </div>
+
+        <div class="samples-row">
+          <button type="button" class="btn-mini cobalt" data-sample="0">Ejemplo: Referencia + medidas</button>
+          <button type="button" class="btn-mini amber" data-sample="1">Ejemplo: Incidencia</button>
+          <button type="button" class="btn-mini" data-sample="2">Ejemplo: Parte / Relevo</button>
+        </div>
+
+        <div class="preview-box" id="normPreviewBox">
+          <div class="preview-title">
+            <span>Vista previa normalizada</span>
+            <span id="previewAutoCat" class="cat-badge cat-General">General</span>
+          </div>
+          <div id="previewNormText" style="font-size:15px;color:var(--text);min-height:22px;"></div>
+          <div class="chips-row" id="previewChips"></div>
+        </div>
+
+        <div>
+          <label class="field-label" for="noteCatSelect">Categoría</label>
+          <select id="noteCatSelect" class="select">
+            <option value="AUTO">Automática (según palabras clave)</option>
+            <option value="Parte">Parte</option>
+            <option value="Tarea">Tarea</option>
+            <option value="Referencia">Referencia</option>
+            <option value="Incidencia">Incidencia</option>
+            <option value="General">General</option>
+          </select>
+        </div>
+
+        <div id="editOptionsRow" style="display:none;align-items:center;gap:8px;flex-wrap:wrap;">
+          <button type="button" class="btn-mini cobalt" id="btnReapplyNorm">Reaplicar normalizador + glosario al texto original</button>
+          <label style="display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--text-muted);cursor:pointer;">
+            <input type="checkbox" id="chkUseNormOnSave" checked>
+            Guardar texto normalizado
+          </label>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn ghost" data-close="noteModal">Cancelar</button>
+        <button type="button" class="btn primary" id="btnSaveNote">Guardar nota</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Glossary -->
+  <div class="modal-backdrop" id="glossaryModal" aria-hidden="true">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="glossaryModalTitle">
+      <div class="modal-header">
+        <h2 id="glossaryModalTitle">Glosario de planta</h2>
+        <button type="button" class="close-x" data-close="glossaryModal" aria-label="Cerrar">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <p style="margin:0;font-size:13px;color:var(--text-muted);">
+          Reglas <strong>si oye → corrige a</strong> guardadas solo en este dispositivo. Solo incluye términos técnicos genéricos de planta.
+        </p>
+        <div class="glossary-add">
+          <div>
+            <label class="field-label" for="gFromInput">Si oye</label>
+            <input type="text" id="gFromInput" class="input" placeholder="Ej.: crepa dora">
+          </div>
+          <div>
+            <label class="field-label" for="gToInput">Corrige a</label>
+            <input type="text" id="gToInput" class="input" placeholder="Ej.: crepadora">
+          </div>
+          <button type="button" class="btn primary" id="btnAddGlossary">Añadir</button>
+        </div>
+
+        <div class="glossary-list" id="glossaryList"></div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn ghost" id="btnResetGlossary">Restaurar base</button>
+        <button type="button" class="btn amber" id="btnReapplyAll">Reaplicar a todas las notas</button>
+        <button type="button" class="btn" data-close="glossaryModal">Cerrar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Backup & Export -->
+  <div class="modal-backdrop" id="backupModal" aria-hidden="true">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="backupModalTitle">
+      <div class="modal-header">
+        <h2 id="backupModalTitle">Backup, exportación y audio</h2>
+        <button type="button" class="close-x" data-close="backupModal" aria-label="Cerrar">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <div class="info-panel">
+          <h3>Audio local (IndexedDB)</h3>
+          <p id="audioStatsText">Los clips de audio se guardan únicamente en este dispositivo (no se incluyen en el JSON ni salen a ningún servidor).</p>
+          <div class="btn-row">
+            <button type="button" class="btn-mini amber" id="btnCleanDoneAudios">Limpiar audios de notas hechas</button>
+          </div>
+        </div>
+
+        <div class="info-panel">
+          <h3>Resumen para parte o PC (.txt / .md)</h3>
+          <div class="radio-row">
+            <label><input type="radio" name="summaryScope" value="today" checked> Solo hoy</label>
+            <label><input type="radio" name="summaryScope" value="pending"> Solo pendientes</label>
+            <label><input type="radio" name="summaryScope" value="all"> Todas</label>
+          </div>
+          <div class="btn-row">
+            <button type="button" class="btn primary" id="btnExportTxt">Descargar .txt</button>
+            <button type="button" class="btn" id="btnExportMd">Descargar .md</button>
+            <button type="button" class="btn" id="btnCopySummary">Copiar resumen</button>
+          </div>
+        </div>
+
+        <div class="info-panel">
+          <h3>Copia completa en JSON (notas + glosario)</h3>
+          <p>Exporta o importa tus notas y reglas del glosario entre móvil y PC sin conexión.</p>
+          <div class="radio-row">
+            <label><input type="radio" name="importMode" value="merge" checked> Fusión inteligente</label>
+            <label><input type="radio" name="importMode" value="replace"> Reemplazar todo</label>
+          </div>
+          <div class="btn-row">
+            <button type="button" class="btn amber" id="btnExportJson">Exportar JSON</button>
+            <button type="button" class="btn" id="btnImportJson">Importar JSON</button>
+            <input type="file" id="importFileInput" accept=".json,application/json" style="display:none;">
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn" data-close="backupModal">Cerrar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Info / File protocol mic notice -->
+  <div class="modal-backdrop" id="infoModal" aria-hidden="true">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="infoModalTitle">
+      <div class="modal-header">
+        <h2 id="infoModalTitle">Aviso del navegador</h2>
+        <button type="button" class="close-x" data-close="infoModal" aria-label="Cerrar">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <p id="infoModalText" style="margin:0;font-size:15px;line-height:1.5;color:var(--text);"></p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn ghost" data-close="infoModal">Cerrar</button>
+        <button type="button" class="btn amber" id="btnInfoOpenManual">Abrir nota escrita</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Confirm Delete -->
+  <div class="modal-backdrop" id="confirmModal" aria-hidden="true">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="confirmModalTitle">
+      <div class="modal-header">
+        <h2 id="confirmModalTitle">Confirmar</h2>
+        <button type="button" class="close-x" data-close="confirmModal" aria-label="Cerrar">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <p id="confirmModalText" style="margin:0;font-size:15px;color:var(--text);"></p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn ghost" data-close="confirmModal">Cancelar</button>
+        <button type="button" class="btn danger" id="btnConfirmOk">Borrar</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+  (function () {
+    'use strict';
+
+    // =========================================================================
+    // CONSTANTS & DEFAULT GENERIC PLANT GLOSSARY (0 personal data)
+    // =========================================================================
+    const STORAGE_NOTES_KEY = 'vozplanta_notes_v1';
+    const STORAGE_GLOSSARY_KEY = 'vozplanta_glossary_v1';
+    const DB_NAME = 'vozplanta_db';
+    const DB_VERSION = 1;
+    const AUDIO_STORE = 'audios';
+    const CATEGORIES = ['Parte', 'Tarea', 'Referencia', 'Incidencia', 'General'];
+
+    const DEFAULT_GLOSSARY = [
+      { from: 'crepa dora', to: 'crepadora' },
+      { from: 'crepadura', to: 'crepadora' },
+      { from: 'puli dora', to: 'pulidora' },
+      { from: 'bascula', to: 'báscula' },
+      { from: 'básculas', to: 'básculas' },
+      { from: 'es tufa', to: 'estufa' },
+      { from: 'gra maje', to: 'gramaje' },
+      { from: 'es pesor', to: 'espesor' },
+      { from: 'roka', to: 'Roca' },
+      { from: 'línea roca', to: 'Línea Roca' },
+      { from: 'linea roca', to: 'Línea Roca' },
+      { from: 't.e.l.', to: 'TEL' },
+      { from: 'linea tel', to: 'Línea TEL' },
+      { from: 'línea tel', to: 'Línea TEL' },
+      { from: 're levo', to: 'relevo' },
+      { from: 'paletiza dora', to: 'paletizadora' },
+      { from: 'ensaca dora', to: 'ensacadora' },
+      { from: 'etiqueta dora', to: 'etiquetadora' },
+      { from: 'averia', to: 'avería' },
+      { from: 'produccion', to: 'producción' },
+      { from: 'dimension', to: 'dimensión' },
+      { from: 'codigo', to: 'código' }
+    ];
+
+    const SAMPLE_PHRASES = [
+      'cambiar cuchilla en pulidora ref cuatro cinco uno dos de tres mil por mil ochenta milímetros a las catorce treinta',
+      'parada en estufa dos por fallo en ventilador ciento veinte gramos por metro cuadrado revisar línea tel',
+      'parte de relevo turno B2 consumo cuatrocientos cincuenta kilos por hora en báscula y ocho cajones en crepadora'
+    ];
+
+    // =========================================================================
+    // PURE LOGIC: SPANISH NORMALIZER, CHIPS, GLOSSARY, AUTO-CATEGORY, MERGE
+    // =========================================================================
+    const UNITS_MAP = {
+      'cero': 0, 'uno': 1, 'una': 1, 'un': 1, 'dos': 2, 'tres': 3,
+      'cuatro': 4, 'cinco': 5, 'seis': 6, 'siete': 7, 'ocho': 8, 'nueve': 9
+    };
+    const TEENS_MAP = {
+      'diez': 10, 'once': 11, 'doce': 12, 'trece': 13, 'catorce': 14,
+      'quince': 15, 'dieciseis': 16, 'dieciséis': 16, 'diecisiete': 17,
+      'dieciocho': 18, 'diecinueve': 19,
+      'veinte': 20, 'veintiuno': 21, 'veintiun': 21, 'veintiún': 21, 'veintiuna': 21,
+      'veintidos': 22, 'veintidós': 22, 'veintitres': 23, 'veintitrés': 23,
+      'veinticuatro': 24, 'veinticinco': 25, 'veintiseis': 26, 'veintiséis': 26,
+      'veintisiete': 27, 'veintiocho': 28, 'veintinueve': 29
+    };
+    const TENS_MAP = {
+      'treinta': 30, 'cuarenta': 40, 'cincuenta': 50, 'sesenta': 60,
+      'setenta': 70, 'ochenta': 80, 'noventa': 90
+    };
+    const HUNDREDS_MAP = {
+      'cien': 100, 'ciento': 100,
+      'doscientos': 200, 'doscientas': 200,
+      'trescientos': 300, 'trescientas': 300,
+      'cuatrocientos': 400, 'cuatrocientas': 400,
+      'quinientos': 500, 'quinientas': 500,
+      'seiscientos': 600, 'seiscientas': 600,
+      'setecientos': 700, 'setecientas': 700,
+      'ochocientos': 800, 'ochocientas': 800,
+      'novecientos': 900, 'novecientas': 900
+    };
+
+    const UNIT_TRIGGER_WORDS = new Set([
+      'mil', 'metro', 'metros', 'milimetro', 'milimetros', 'milímetro', 'milímetros',
+      'centimetro', 'centimetros', 'centímetro', 'centímetros', 'kilo', 'kilos',
+      'kilogramo', 'kilogramos', 'gramo', 'gramos', 'grado', 'grados',
+      'litro', 'litros', 'bar', 'bares', 'minuto', 'minutos', 'segundo', 'segundos',
+      'hora', 'horas', 'por', 'punto', 'coma', 'barra', 'guion', 'guión'
+    ]);
+
+    function escapeRegExp(str) {
+      return String(str).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    }
+
+    function aplicarGlosario(texto, reglas) {
+      if (!texto || !Array.isArray(reglas) || reglas.length === 0) return texto || '';
+      let res = String(texto);
+      const sorted = reglas
+        .filter((r) => r && r.from && r.from.trim())
+        .slice()
+        .sort((a, b) => b.from.trim().length - a.from.trim().length);
+
+      for (const rule of sorted) {
+        const from = rule.from.trim();
+        const to = rule.to !== undefined ? String(rule.to) : '';
+        const startsWord = /^[A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9]/.test(from);
+        const endsWord = /[A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9]$/.test(from);
+        const pattern = (startsWord ? '(?<![A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9])' : '') +
+                        escapeRegExp(from) +
+                        (endsWord ? '(?![A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9])' : '');
+        try {
+          res = res.replace(new RegExp(pattern, 'gi'), to);
+        } catch (e) {
+          const fallback = new RegExp(escapeRegExp(from), 'gi');
+          res = res.replace(fallback, to);
+        }
+      }
+      return res;
+    }
+
+    function parseSpanishNumberSequence(tokens, startIdx) {
+      let i = startIdx;
+      const lower = (idx) => (idx < tokens.length ? tokens[idx].toLowerCase() : '');
+      const isAlpha = (t) => /^[a-záéíóúüñ]+$/i.test(t);
+
+      // 1) Check if it's a sequence of 2+ single digit words: "cuatro cinco uno dos" -> "4512"
+      const singleDigitIndices = [];
+      let j = startIdx;
+      while (j < tokens.length) {
+        const w = lower(j);
+        if (Object.prototype.hasOwnProperty.call(UNITS_MAP, w) && w !== 'un' && w !== 'una') {
+          singleDigitIndices.push(j);
+          j++;
+        } else {
+          break;
+        }
+      }
+      if (singleDigitIndices.length >= 2) {
+        const digits = singleDigitIndices.map((idx) => String(UNITS_MAP[lower(idx)])).join('');
+        return { value: digits, endIdx: j };
+      }
+
+      // 2) Otherwise parse a standard Spanish compound number (0..999999)
+      // Strict place-value guards prevent "catorce treinta" -> 44 (must stay "14 30" -> "14:30")
+      let total = 0;
+      let current = 0;
+      let consumed = false;
+      let hasHundreds = false;
+      let hasTensOrTeens = false;
+      let hasUnit = false;
+
+      const canParseUn = (idx) => {
+        const w = lower(idx);
+        if (w !== 'un' && w !== 'una') return false;
+        const nextW = lower(idx + 1);
+        const prevW = idx > 0 ? lower(idx - 1) : '';
+        if (UNIT_TRIGGER_WORDS.has(nextW)) return true;
+        if (prevW === 'y' || prevW === 'ciento' || prevW === 'mil') return true;
+        if (Object.prototype.hasOwnProperty.call(HUNDREDS_MAP, prevW)) return true;
+        return false;
+      };
+
+      while (i < tokens.length) {
+        const tok = tokens[i];
+        if (!isAlpha(tok)) break;
+        const w = tok.toLowerCase();
+
+        if (w === 'y' && consumed && hasTensOrTeens && !hasUnit && (current % 10 === 0) && (current % 100 >= 30) && i + 1 < tokens.length) {
+          const nw = lower(i + 1);
+          if (Object.prototype.hasOwnProperty.call(UNITS_MAP, nw)) {
+            i++;
+            continue;
+          }
+          break;
+        }
+
+        if (Object.prototype.hasOwnProperty.call(HUNDREDS_MAP, w)) {
+          if (hasHundreds || hasTensOrTeens || hasUnit) break;
+          current += HUNDREDS_MAP[w];
+          hasHundreds = true;
+          consumed = true;
+          i++;
+          continue;
+        }
+        if (Object.prototype.hasOwnProperty.call(TENS_MAP, w)) {
+          if (hasTensOrTeens || hasUnit) break;
+          current += TENS_MAP[w];
+          hasTensOrTeens = true;
+          consumed = true;
+          i++;
+          continue;
+        }
+        if (Object.prototype.hasOwnProperty.call(TEENS_MAP, w)) {
+          if (hasTensOrTeens || hasUnit) break;
+          current += TEENS_MAP[w];
+          hasTensOrTeens = true;
+          hasUnit = true;
+          consumed = true;
+          i++;
+          continue;
+        }
+        if (w === 'mil') {
+          if (total > 0) break;
+          if (current === 0) current = 1;
+          total += current * 1000;
+          current = 0;
+          hasHundreds = false;
+          hasTensOrTeens = false;
+          hasUnit = false;
+          consumed = true;
+          i++;
+          continue;
+        }
+        if (Object.prototype.hasOwnProperty.call(UNITS_MAP, w)) {
+          if (hasUnit) break;
+          if (w === 'un' || w === 'una') {
+            if (!consumed && !canParseUn(i)) break;
+          }
+          const prevW = i > startIdx ? lower(i - 1) : '';
+          const canAppend = !consumed || prevW === 'y' || prevW === 'mil' || Object.prototype.hasOwnProperty.call(HUNDREDS_MAP, prevW);
+          if (!canAppend) break;
+          current += UNITS_MAP[w];
+          hasUnit = true;
+          consumed = true;
+          i++;
+          continue;
+        }
+        break;
+      }
+
+      if (!consumed) return null;
+      return { value: String(total + current), endIdx: i };
+    }
+
+    function convertirNumerosEsp(texto) {
+      if (!texto) return '';
+      // Tokenize preserving punctuation/whitespace delimiters separately
+      const rawParts = String(texto).match(/[A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9]+|[^\sA-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9]+|\s+/g) || [];
+      // Build word-only list mapped to rawParts indices
+      const words = [];
+      const wordRawIdx = [];
+      for (let k = 0; k < rawParts.length; k++) {
+        if (/^[A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9]+$/.test(rawParts[k])) {
+          words.push(rawParts[k]);
+          wordRawIdx.push(k);
+        }
+      }
+
+      // Check that no punctuation breaks a run inside rawParts
+      const isCleanSpaceBetween = (wiA, wiB) => {
+        for (let idx = wiA + 1; idx < wiB; idx++) {
+          const rStart = wordRawIdx[idx - 1];
+          const rEnd = wordRawIdx[idx];
+          for (let p = rStart + 1; p < rEnd; p++) {
+            if (!/^\s+$/.test(rawParts[p])) return false;
+          }
+        }
+        return true;
+      };
+
+      const replaceOps = [];
+      let wi = 0;
+      while (wi < words.length) {
+        if (/^\d+$/.test(words[wi])) {
+          wi++;
+          continue;
+        }
+        // Only start converting if word is a known Spanish number word
+        const w = words[wi].toLowerCase();
+        const isNumStart =
+          Object.prototype.hasOwnProperty.call(UNITS_MAP, w) ||
+          Object.prototype.hasOwnProperty.call(TEENS_MAP, w) ||
+          Object.prototype.hasOwnProperty.call(TENS_MAP, w) ||
+          Object.prototype.hasOwnProperty.call(HUNDREDS_MAP, w) ||
+          w === 'mil';
+
+        if (!isNumStart) {
+          wi++;
+          continue;
+        }
+
+        const parsed = parseSpanishNumberSequence(words, wi);
+        if (!parsed) {
+          wi++;
+          continue;
+        }
+
+        // Trim endIdx if punctuation appeared between tokens
+        let safeEnd = parsed.endIdx;
+        if (safeEnd - wi > 1 && !isCleanSpaceBetween(wi, safeEnd - 1)) {
+          // Fallback: find longest clean prefix
+          let cleanEnd = wi + 1;
+          while (cleanEnd < safeEnd && isCleanSpaceBetween(wi, cleanEnd)) {
+            cleanEnd++;
+          }
+          const subParsed = parseSpanishNumberSequence(words.slice(0, cleanEnd), wi);
+          if (!subParsed) {
+            wi++;
+            continue;
+          }
+          safeEnd = subParsed.endIdx;
+          replaceOps.push({
+            startRaw: wordRawIdx[wi],
+            endRaw: wordRawIdx[safeEnd - 1],
+            text: subParsed.value
+          });
+        } else {
+          replaceOps.push({
+            startRaw: wordRawIdx[wi],
+            endRaw: wordRawIdx[safeEnd - 1],
+            text: parsed.value
+          });
+        }
+        wi = safeEnd;
+      }
+
+      // Rebuild string applying replacements
+      let out = '';
+      let cursor = 0;
+      for (const op of replaceOps) {
+        while (cursor < op.startRaw) {
+          out += rawParts[cursor++];
+        }
+        out += op.text;
+        cursor = op.endRaw + 1;
+      }
+      while (cursor < rawParts.length) {
+        out += rawParts[cursor++];
+      }
+      return out;
+    }
+
+    function normalizarTextoPlanta(rawText, glosarioRules) {
+      if (!rawText) return '';
+      let s = String(rawText).trim().replace(/\s+/g, ' ');
+
+      // 1) Apply custom plant glossary first so multi-word terms match cleanly
+      s = aplicarGlosario(s, glosarioRules);
+
+      // 2) Convert spoken Spanish numbers to digits
+      s = convertirNumerosEsp(s);
+
+      // 3) Numeric separators in numeric context: "punto", "coma", "barra", "guion"
+      s = s.replace(/(\d)\s+punto\s+(\d)/gi, '$1.$2');
+      s = s.replace(/(\d)\s+coma\s+(\d)/gi, '$1,$2');
+      s = s.replace(/(\d|[A-Z])\s+barra\s+(\d|[A-Z])/gi, '$1/$2');
+      s = s.replace(/(\d|[A-Z])\s+gui[oó]n\s+(\d|[A-Z])/gi, '$1-$2');
+
+      // 4) Spoken hours: "a las 14 30" -> "a las 14:30" (when 2nd part is 00..59)
+      s = s.replace(/\b(a las|las)\s+(\d{1,2})\s+(0\d|[1-5]\d)\b(?!\s*(?:mm|cm|m|kg|g|l|min|s|bar|grados|°|%|por|x))/gi, (m, pfx, h, min) => {
+        const hh = Number(h);
+        if (hh >= 0 && hh <= 23) return `${pfx} ${h}:${min}`;
+        return m;
+      });
+
+      // 5) Measures & compound units (longest phrases first)
+      s = s.replace(/(\d+(?:[.,]\d+)?)\s+gramos?\s+por\s+metros?\s+cuadrados?\b/gi, '$1 g/m²');
+      s = s.replace(/(\d+(?:[.,]\d+)?)\s+metros?\s+c[uú]bicos?\s+por\s+hora\b/gi, '$1 m³/h');
+      s = s.replace(/(\d+(?:[.,]\d+)?)\s+(?:kilogramos?|kilos?)\s+por\s+hora\b/gi, '$1 kg/h');
+      s = s.replace(/(\d+(?:[.,]\d+)?)\s+metros?\s+por\s+minuto\b/gi, '$1 m/min');
+      s = s.replace(/(\d+(?:[.,]\d+)?)\s+metros?\s+cuadrados?\b/gi, '$1 m²');
+      s = s.replace(/(\d+(?:[.,]\d+)?)\s+mil[ií]metros?\b/gi, '$1 mm');
+      s = s.replace(/(\d+(?:[.,]\d+)?)\s+cent[ií]metros?\b/gi, '$1 cm');
+      s = s.replace(/(\d+(?:[.,]\d+)?)\s+metros?\b/gi, '$1 m');
+      s = s.replace(/(\d+(?:[.,]\d+)?)\s+(?:kilogramos?|kilos?)\b/gi, '$1 kg');
+      s = s.replace(/(\d+(?:[.,]\d+)?)\s+gramos?\b/gi, '$1 g');
+      s = s.replace(/(\d+(?:[.,]\d+)?)\s+grados?\s*(?:cent[ií]grados?|celsius)?\b/gi, '$1 °C');
+      s = s.replace(/(\d+(?:[.,]\d+)?)\s+(?:por\s+ciento|porciento)\b/gi, '$1%');
+      s = s.replace(/(\d+(?:[.,]\d+)?)\s+litros?\b/gi, '$1 L');
+      s = s.replace(/(\d+(?:[.,]\d+)?)\s+bares?\b/gi, '$1 bar');
+      s = s.replace(/(\d+(?:[.,]\d+)?)\s+minutos?\b/gi, '$1 min');
+      s = s.replace(/(\d+(?:[.,]\d+)?)\s+segundos?\b/gi, '$1 s');
+      s = s.replace(/(\d+(?:[.,]\d+)?)\s+horas?\b/gi, '$1 h');
+
+      // Standalone spoken unit phrases without leading digits
+      s = s.replace(/\bgramos?\s+por\s+metros?\s+cuadrados?\b/gi, 'g/m²');
+      s = s.replace(/\b(?:kilogramos?|kilos?)\s+por\s+hora\b/gi, 'kg/h');
+      s = s.replace(/\bmetros?\s+por\s+minuto\b/gi, 'm/min');
+
+      // 6) Dimensions: "3000 por 1000" -> "3000x1000" (and 3D: "3000 por 1000 por 80")
+      s = s.replace(/(\d+(?:[.,]\d+)?)\s+(?:por|x|×)\s+(\d+(?:[.,]\d+)?)\s+(?:por|x|×)\s+(\d+(?:[.,]\d+)?)(?!\s*(?:hora|minuto|metro|ciento))/gi, '$1x$2x$3');
+      s = s.replace(/(\d+(?:[.,]\d+)?)\s+(?:por|x|×)\s+(\d+(?:[.,]\d+)?)(?!\s*(?:hora|minuto|metro|ciento))/gi, '$1x$2');
+
+      // 7) Cleanup extra spaces before punctuation
+      s = s.replace(/\s+([,.;:])/g, '$1').replace(/\s{2,}/g, ' ').trim();
+
+      // 8) Re-apply glossary once more for cases created after spacing cleanup
+      s = aplicarGlosario(s, glosarioRules);
+
+      return s;
+    }
+
+    function extraerChips(texto) {
+      if (!texto) return [];
+      const chips = [];
+      const seen = new Set();
+      const usedSpans = [];
+
+      const overlaps = (start, end) => usedSpans.some((sp) => start < sp[1] && end > sp[0]);
+      const addChip = (val, kind, start, end) => {
+        const clean = val.trim();
+        if (!clean) return;
+        const key = clean.toLowerCase();
+        if (seen.has(key)) return;
+        seen.add(key);
+        if (start !== undefined && end !== undefined) usedSpans.push([start, end]);
+        chips.push({ value: clean, kind });
+      };
+
+      // 1) Dimensions (e.g. 3000x1000, 1200x600x80)
+      const dimRe = /\b\d+(?:[.,]\d+)?x\d+(?:[.,]\d+)?(?:x\d+(?:[.,]\d+)?)?\b/gi;
+      let m;
+      while ((m = dimRe.exec(texto)) !== null) {
+        addChip(m[0].toLowerCase(), 'dim', m.index, m.index + m[0].length);
+      }
+
+      // 2) Measures with units (e.g. 80 mm, 450 kg/h, 12 m/min, 120 g/m², 50%)
+      const measRe = /\b\d+(?:[.,]\d+)?\s*(?:g\/m²|m³\/h|kg\/h|m\/min|m²|mm|cm|kg|°C|bar|min|L|m|g|s|h|%)(?![A-Za-zÁÉÍÓÚÜÑáéíóúüñ])/g;
+      while ((m = measRe.exec(texto)) !== null) {
+        if (!overlaps(m.index, m.index + m[0].length)) {
+          addChip(m[0].replace(/\s+%/, '%'), 'measure', m.index, m.index + m[0].length);
+        }
+      }
+
+      // 3) Times (e.g. 14:30, 06:00)
+      const timeRe = /\b([01]?\d|2[0-3]):[0-5]\d\b/g;
+      while ((m = timeRe.exec(texto)) !== null) {
+        if (!overlaps(m.index, m.index + m[0].length)) {
+          addChip(m[0], 'time', m.index, m.index + m[0].length);
+        }
+      }
+
+      // 4) Numeric references with 3+ digits (or slash/hyphen codes containing 3+ digits)
+      const refRe = /\b\d{3,}(?:[/-][A-Za-z0-9]+)?\b/g;
+      while ((m = refRe.exec(texto)) !== null) {
+        if (!overlaps(m.index, m.index + m[0].length)) {
+          addChip(m[0], 'ref', m.index, m.index + m[0].length);
+        }
+      }
+
+      // 5) Plant codes: A1, B2, C1, D2, E1, L1, etc. + standalone E in code context
+      const codeRe = /\b(?:[A-E]\d|L[1-9])\b/g;
+      while ((m = codeRe.exec(texto)) !== null) {
+        if (!overlaps(m.index, m.index + m[0].length)) {
+          addChip(m[0], 'code', m.index, m.index + m[0].length);
+        }
+      }
+      const standaloneERe = /\b(?:c[oó]digo|calidad|turno|grupo|equipo|clase|l[ií]nea)\s+([A-E])\b/gi;
+      while ((m = standaloneERe.exec(texto)) !== null) {
+        addChip(m[1].toUpperCase(), 'code');
+      }
+
+      return chips;
+    }
+
+    function autoCategorizar(texto) {
+      if (!texto) return 'General';
+      const t = String(texto).toLowerCase();
+      const score = { Incidencia: 0, Tarea: 0, Referencia: 0, Parte: 0 };
+
+      const rules = [
+        ['Incidencia', ['parada', 'avería', 'averia', 'fallo', 'falla', 'rotura', 'atasc', 'alarma', 'fuga', 'incidencia', 'bloqueo', 'error', 'parado']],
+        ['Tarea', ['falta', 'cambiar', 'revisar', 'limpiar', 'recordar', 'pedir', 'preparar', 'avisar', 'comprobar', 'ajustar', 'tarea', 'pendiente', 'reponer', 'engrasar']],
+        ['Referencia', ['ref', 'referencia', 'código', 'codigo', 'espesor', 'gramaje', 'dimensión', 'dimension', 'mm', 'kg/h', 'm/min', 'g/m²', 'ficha', 'lote']],
+        ['Parte', ['parte', 'relevo', 'turno', 'resumen', 'producción', 'produccion', 'palets', 'cajones', 'consumo', 'báscula', 'bascula']]
+      ];
+
+      for (const [cat, kws] of rules) {
+        for (const kw of kws) {
+          if (t.includes(kw)) score[cat] += 1;
+        }
+      }
+
+      // Tie-break priority: Incidencia > Tarea > Referencia > Parte
+      let best = 'General';
+      let maxScore = 0;
+      for (const cat of ['Incidencia', 'Tarea', 'Referencia', 'Parte']) {
+        if (score[cat] > maxScore) {
+          maxScore = score[cat];
+          best = cat;
+        }
+      }
+      return best;
+    }
+
+    function fusionarBackupJson(actual, entrante, modo) {
+      const currNotes = Array.isArray(actual.notes) ? actual.notes : [];
+      const currGloss = Array.isArray(actual.glossary) ? actual.glossary : [];
+      const incNotes = Array.isArray(entrante.notes) ? entrante.notes : [];
+      const incGloss = Array.isArray(entrante.glossary) ? entrante.glossary : [];
+
+      if (modo === 'replace') {
+        return {
+          notes: incNotes.map((n) => Object.assign({}, n)),
+          glossary: incGloss.map((g) => Object.assign({}, g)),
+          addedNotes: incNotes.length,
+          updatedNotes: 0,
+          addedGlossary: incGloss.length
+        };
+      }
+
+      // Smart merge by id keeping newer updatedAt
+      const noteMap = new Map();
+      for (const n of currNotes) {
+        if (n && n.id) noteMap.set(n.id, Object.assign({}, n));
+      }
+      let addedNotes = 0;
+      let updatedNotes = 0;
+      for (const n of incNotes) {
+        if (!n || !n.id) continue;
+        const existing = noteMap.get(n.id);
+        if (!existing) {
+          noteMap.set(n.id, Object.assign({}, n));
+          addedNotes++;
+        } else {
+          const exTime = Number(existing.updatedAt || existing.createdAt || 0);
+          const inTime = Number(n.updatedAt || n.createdAt || 0);
+          if (inTime > exTime) {
+            // Preserve local hasAudio flag if device still holds the blob
+            const merged = Object.assign({}, n, { hasAudio: existing.hasAudio || false });
+            noteMap.set(n.id, merged);
+            updatedNotes++;
+          }
+        }
+      }
+
+      const glossMap = new Map();
+      for (const g of currGloss) {
+        if (g && g.from) glossMap.set(g.from.trim().toLowerCase(), { from: g.from.trim(), to: String(g.to || '') });
+      }
+      let addedGlossary = 0;
+      for (const g of incGloss) {
+        if (!g || !g.from) continue;
+        const key = g.from.trim().toLowerCase();
+        if (!glossMap.has(key)) addedGlossary++;
+        glossMap.set(key, { from: g.from.trim(), to: String(g.to || '') });
+      }
+
+      const mergedNotes = Array.from(noteMap.values()).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+      const mergedGlossary = Array.from(glossMap.values());
+      return { notes: mergedNotes, glossary: mergedGlossary, addedNotes, updatedNotes, addedGlossary };
+    }
+
+    // Export pure helpers globally for automated Node VM testing if needed
+    window.__VozPlantaCore = {
+      aplicarGlosario,
+      convertirNumerosEsp,
+      normalizarTextoPlanta,
+      extraerChips,
+      autoCategorizar,
+      fusionarBackupJson
+    };
+
+    // =========================================================================
+    // ENVIRONMENT DETECTION & SERVICE WORKER (safe on file://)
+    // =========================================================================
+    const isFileProtocol = location.protocol === 'file:';
+    const isLocalhost = location.hostname === 'localhost' || location.hostname === '127.0.0.1';
+    const isSwAllowed = (location.protocol === 'https:') || isLocalhost;
+    const isSecureForMic = isSwAllowed || Boolean(window.isSecureContext);
+
+    if (isSwAllowed && 'serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {
+          // Silently ignore SW registration errors in restricted previews
+        });
+      });
+    }
+
+    // =========================================================================
+    // SAFE STORAGE (localStorage + IndexedDB for offline audio blobs)
+    // =========================================================================
+    function safeLoad(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : fallback;
+      } catch (e) {
+        return fallback;
+      }
+    }
+
+    function safeSave(key, value) {
+      try {
+        localStorage.setItem(key, JSON.stringify(value));
+      } catch (e) {
+        showToast('No se pudo guardar en el almacenamiento local');
+      }
+    }
+
+    let idbPromise = null;
+    function openAudioDB() {
+      if (idbPromise) return idbPromise;
+      idbPromise = new Promise((resolve, reject) => {
+        if (typeof indexedDB === 'undefined') {
+          reject(new Error('IndexedDB no disponible'));
+          return;
+        }
+        try {
+          const req = indexedDB.open(DB_NAME, DB_VERSION);
+          req.onupgradeneeded = (ev) => {
+            const db = ev.target.result;
+            if (!db.objectStoreNames.contains(AUDIO_STORE)) {
+              db.createObjectStore(AUDIO_STORE, { keyPath: 'id' });
+            }
+          };
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => reject(req.error || new Error('Error IndexedDB'));
+        } catch (err) {
+          reject(err);
+        }
+      });
+      return idbPromise;
+    }
+
+    async function saveAudioBlob(noteId, blob) {
+      const db = await openAudioDB();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(AUDIO_STORE, 'readwrite');
+        tx.objectStore(AUDIO_STORE).put({ id: noteId, blob, size: blob.size || 0, type: blob.type || 'audio/webm', savedAt: Date.now() });
+        tx.oncomplete = () => resolve(true);
+        tx.onerror = () => reject(tx.error);
+      });
+    }
+
+    async function getAudioBlob(noteId) {
+      const db = await openAudioDB();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(AUDIO_STORE, 'readonly');
+        const req = tx.objectStore(AUDIO_STORE).get(noteId);
+        req.onsuccess = () => resolve(req.result ? req.result.blob : null);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function deleteAudioBlob(noteId) {
+      try {
+        const db = await openAudioDB();
+        await new Promise((resolve, reject) => {
+          const tx = db.transaction(AUDIO_STORE, 'readwrite');
+          tx.objectStore(AUDIO_STORE).delete(noteId);
+          tx.oncomplete = () => resolve(true);
+          tx.onerror = () => reject(tx.error);
+        });
+      } catch (e) {
+        // Ignore if IndexedDB blocked
+      }
+      const url = audioUrls.get(noteId);
+      if (url) {
+        URL.revokeObjectURL(url);
+        audioUrls.delete(noteId);
+      }
+    }
+
+    async function getAudioStats() {
+      try {
+        const db = await openAudioDB();
+        return await new Promise((resolve) => {
+          const tx = db.transaction(AUDIO_STORE, 'readonly');
+          const req = tx.objectStore(AUDIO_STORE).getAll();
+          req.onsuccess = () => {
+            const list = req.result || [];
+            const bytes = list.reduce((acc, item) => acc + (item.size || (item.blob && item.blob.size) || 0), 0);
+            resolve({ count: list.length, bytes });
+          };
+          req.onerror = () => resolve({ count: 0, bytes: 0 });
+        });
+      } catch (e) {
+        return { count: 0, bytes: 0 };
+      }
+    }
+
+    // =========================================================================
+    // APP STATE
+    // =========================================================================
+    let notes = safeLoad(STORAGE_NOTES_KEY, []);
+    let glossary = safeLoad(STORAGE_GLOSSARY_KEY, DEFAULT_GLOSSARY.map((g) => Object.assign({}, g)));
+    if (!Array.isArray(notes)) notes = [];
+    if (!Array.isArray(glossary) || glossary.length === 0) {
+      glossary = DEFAULT_GLOSSARY.map((g) => Object.assign({}, g));
+    }
+
+    const filters = {
+      search: '',
+      category: 'Todas',
+      status: 'pending',
+      date: 'all'
+    };
+
+    const audioUrls = new Map();
+    let editingNoteId = null;
+    let confirmCallback = null;
+    let toastTimer = null;
+
+    // Recording state
+    let isRecording = false;
+    let recognition = null;
+    let mediaRecorder = null;
+    let mediaStream = null;
+    let audioChunks = [];
+    let finalTranscript = '';
+    let interimTranscript = '';
+    let recStartTime = 0;
+    let recTimerInterval = null;
+    let recCanceling = false;
+    let activeRecNoteId = null;
+
+    // =========================================================================
+    // HELPERS
+    // =========================================================================
+    function vibrate(pattern) {
+      try {
+        if (navigator && typeof navigator.vibrate === 'function') {
+          navigator.vibrate(pattern);
+        }
+      } catch (e) { /* ignore */ }
+    }
+
+    function genId() {
+      return 'vp_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7);
+    }
+
+    function formatDateTime(ts) {
+      const d = new Date(ts);
+      const pad = (n) => String(n).padStart(2, '0');
+      const now = new Date();
+      const sameDay = d.toDateString() === now.toDateString();
+      const time = `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+      if (sameDay) return `Hoy ${time}`;
+      return `${pad(d.getDate())}/${pad(d.getMonth() + 1)} ${time}`;
+    }
+
+    function isToday(ts) {
+      const d = new Date(ts);
+      return d.toDateString() === new Date().toDateString();
+    }
+
+    function formatBytes(bytes) {
+      if (bytes < 1024) return `${bytes} B`;
+      if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+      return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove('show'), 2400);
+    }
+
+    async function copyToClipboard(text, okMsg) {
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(text);
+        } else {
+          throw new Error('fallback');
+        }
+      } catch (e) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand('copy'); } catch (err) { /* ignore */ }
+        document.body.removeChild(ta);
+      }
+      vibrate(25);
+      showToast(okMsg || 'Copiado al portapapeles');
+    }
+
+    function downloadTextFile(filename, content, mime) {
+      const blob = new Blob([content], { type: mime || 'text/plain;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    function openModal(id) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.classList.add('open');
+      el.setAttribute('aria-hidden', 'false');
+    }
+
+    function closeModal(id) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.classList.remove('open');
+      el.setAttribute('aria-hidden', 'true');
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function askConfirm(title, text, onOk, okLabel) {
+      document.getElementById('confirmModalTitle').textContent = title;
+      document.getElementById('confirmModalText').textContent = text;
+      document.getElementById('btnConfirmOk').textContent = okLabel || 'Borrar';
+      confirmCallback = onOk;
+      openModal('confirmModal');
+    }
+
+    // =========================================================================
+    // PERSISTENCE
+    // =========================================================================
+    function saveNotes() {
+      safeSave(STORAGE_NOTES_KEY, notes);
+    }
+
+    function saveGlossary() {
+      safeSave(STORAGE_GLOSSARY_KEY, glossary);
+    }
+
+    // =========================================================================
+    // RENDERING
+    // =========================================================================
+    function renderEnvStatus() {
+      const dot = document.getElementById('envDot');
+      const txt = document.getElementById('envStatusText');
+      const banner = document.getElementById('fileBanner');
+      if (isFileProtocol || !isSecureForMic) {
+        dot.classList.add('warn');
+        txt.textContent = isFileProtocol ? 'Modo archivo local (file://)' : 'Contexto no seguro (sin micro)';
+        banner.classList.add('show');
+      } else {
+        dot.classList.remove('warn');
+        txt.textContent = '100% offline · Voz y audio listos';
+        banner.classList.remove('show');
+      }
+    }
+
+    function renderCategoryPills() {
+      const wrap = document.getElementById('categoryPills');
+      const items = ['Todas'].concat(CATEGORIES);
+      wrap.innerHTML = items.map((cat) => {
+        const active = filters.category === cat ? ' active' : '';
+        return `<button type="button" class="pill${active}" data-cat="${escapeHtml(cat)}">${escapeHtml(cat)}</button>`;
+      }).join('');
+    }
+
+    function getFilteredNotes() {
+      const q = filters.search.trim().toLowerCase();
+      return notes.filter((n) => {
+        if (filters.category !== 'Todas' && n.category !== filters.category) return false;
+        if (filters.status === 'pending' && n.done) return false;
+        if (filters.status === 'done' && !n.done) return false;
+        if (filters.date === 'today' && !isToday(n.createdAt)) return false;
+        if (q) {
+          const hay = ((n.text || '') + ' ' + (n.rawText || '') + ' ' + (n.category || '')).toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+    }
+
+    async function hydrateAudioElement(noteId, container) {
+      try {
+        let url = audioUrls.get(noteId);
+        if (!url) {
+          const blob = await getAudioBlob(noteId);
+          if (!blob) return;
+          url = URL.createObjectURL(blob);
+          audioUrls.set(noteId, url);
+        }
+        const audio = container.querySelector('audio');
+        if (audio && audio.src !== url) {
+          audio.src = url;
+        }
+      } catch (e) { /* ignore */ }
+    }
+
+    function renderNotes() {
+      const listEl = document.getElementById('notesList');
+      const filtered = getFilteredNotes();
+      document.getElementById('notesCount').textContent = `${filtered.length} ${filtered.length === 1 ? 'nota' : 'notas'}`;
+
+      if (filtered.length === 0) {
+        const isEmptyTotal = notes.length === 0;
+        listEl.innerHTML = `
+          <div class="empty-state" style="grid-column:1 / -1;">
+            <div class="empty-icon">
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/></svg>
+            </div>
+            <h2>${isEmptyTotal ? 'Aún no hay notas' : 'Sin coincidencias'}</h2>
+            <p>${isEmptyTotal
+              ? 'Pulsa el botón grande de micrófono para dictar o crea una nota escrita para probar el normalizador de referencias y medidas.'
+              : 'Prueba a cambiar la búsqueda, categoría o el filtro de estado.'}</p>
+            <div class="empty-btns">
+              <button type="button" class="btn primary" id="btnEmptyNew">Nueva nota escrita</button>
+              ${isEmptyTotal ? '<button type="button" class="btn amber" id="btnEmptyTest">Probar ejemplo</button>' : '<button type="button" class="btn" id="btnEmptyClear">Limpiar filtros</button>'}
+            </div>
+          </div>`;
+        const bNew = document.getElementById('btnEmptyNew');
+        if (bNew) bNew.addEventListener('click', () => openNoteModal(null));
+        const bTest = document.getElementById('btnEmptyTest');
+        if (bTest) bTest.addEventListener('click', () => openNoteModal(null, SAMPLE_PHRASES[0]));
+        const bClr = document.getElementById('btnEmptyClear');
+        if (bClr) bClr.addEventListener('click', resetFilters);
+        return;
+      }
+
+      listEl.innerHTML = filtered.map((n) => {
+        const chips = extraerChips(n.text || '');
+        const hasDiffRaw = n.rawText && n.rawText.trim() !== (n.text || '').trim();
+        const chipsHtml = chips.length > 0
+          ? `<div class="chips-row">${chips.map((c) => {
+              const cls = (c.kind === 'ref' || c.kind === 'code') ? 'chip amber' : 'chip';
+              return `<button type="button" class="${cls}" data-action="copy-chip" data-chip="${escapeHtml(c.value)}" title="Copiar de un toque">${escapeHtml(c.value)}</button>`;
+            }).join('')}</div>`
+          : '';
+
+        const rawHtml = hasDiffRaw
+          ? `<details class="raw-details">
+               <summary>Ver texto original del micrófono / entrada</summary>
+               <div class="raw-text-box">${escapeHtml(n.rawText)}</div>
+               <button type="button" class="btn-mini" data-action="restore-raw" data-id="${escapeHtml(n.id)}">Usar original</button>
+             </details>`
+          : '';
+
+        const audioHtml = n.hasAudio
+          ? `<div class="audio-box" data-audio-for="${escapeHtml(n.id)}">
+               <audio controls preload="none"></audio>
+               <button type="button" class="audio-del-btn" data-action="del-audio" data-id="${escapeHtml(n.id)}" title="Eliminar audio para liberar espacio">Quitar</button>
+             </div>`
+          : '';
+
+        return `
+          <article class="note-card${n.done ? ' done' : ''}" data-note-id="${escapeHtml(n.id)}">
+            <div class="note-head">
+              <button type="button" class="check-btn" data-action="toggle-done" data-id="${escapeHtml(n.id)}" aria-label="${n.done ? 'Marcar como pendiente' : 'Marcar como hecha'}">
+                ${n.done ? '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>' : ''}
+              </button>
+              <div class="note-meta">
+                <span class="cat-badge cat-${escapeHtml(n.category)}">${escapeHtml(n.category)}</span>
+                <span class="note-time">${escapeHtml(formatDateTime(n.createdAt))}</span>
+                ${n.hasAudio ? '<span class="audio-tag">Audio local</span>' : ''}
+              </div>
+            </div>
+
+            <p class="note-text">${escapeHtml(n.text || '(Solo audio grabado sin transcripción)')}</p>
+            ${chipsHtml}
+            ${audioHtml}
+            ${rawHtml}
+
+            <div class="note-actions">
+              <button type="button" class="act-btn" data-action="copy" data-id="${escapeHtml(n.id)}">Copiar</button>
+              <button type="button" class="act-btn wa" data-action="share" data-id="${escapeHtml(n.id)}">WhatsApp</button>
+              <button type="button" class="act-btn" data-action="edit" data-id="${escapeHtml(n.id)}">Editar</button>
+              <button type="button" class="act-btn danger" data-action="delete" data-id="${escapeHtml(n.id)}">Borrar</button>
+            </div>
+          </article>
+        `;
+      }).join('');
+
+      // Hydrate IndexedDB audio players asynchronously
+      listEl.querySelectorAll('.audio-box[data-audio-for]').forEach((box) => {
+        hydrateAudioElement(box.getAttribute('data-audio-for'), box);
+      });
+    }
+
+    function resetFilters() {
+      filters.search = '';
+      filters.category = 'Todas';
+      filters.status = 'all';
+      filters.date = 'all';
+      document.getElementById('searchInput').value = '';
+      document.getElementById('searchClear').classList.remove('show');
+      renderCategoryPills();
+      syncSegButtons();
+      renderNotes();
+    }
+
+    function syncSegButtons() {
+      document.querySelectorAll('#statusFilter .seg-btn').forEach((b) => {
+        b.classList.toggle('active', b.dataset.status === filters.status);
+      });
+      document.querySelectorAll('#dateFilter .seg-btn').forEach((b) => {
+        b.classList.toggle('active', b.dataset.date === filters.date);
+      });
+    }
+
+    function renderGlossaryList() {
+      const listEl = document.getElementById('glossaryList');
+      if (glossary.length === 0) {
+        listEl.innerHTML = `<p style="margin:0;color:var(--text-muted);font-size:13px;text-align:center;">Sin reglas en el glosario.</p>`;
+        return;
+      }
+      listEl.innerHTML = glossary.map((g, idx) => `
+        <div class="glossary-item">
+          <div class="glossary-pair">
+            <span class="g-from">${escapeHtml(g.from)}</span>
+            <span class="g-arrow">→</span>
+            <span class="g-to">${escapeHtml(g.to)}</span>
+          </div>
+          <button type="button" class="close-x" data-del-g="${idx}" aria-label="Borrar regla">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+      `).join('');
+    }
+
+    async function refreshBackupStats() {
+      const stats = await getAudioStats();
+      const doneWithAudio = notes.filter((n) => n.done && n.hasAudio).length;
+      document.getElementById('audioStatsText').textContent =
+        `Los clips de audio se guardan únicamente en este dispositivo (IndexedDB). Actualmente: ${stats.count} ${stats.count === 1 ? 'audio' : 'audios'} (${formatBytes(stats.bytes)}). En notas hechas: ${doneWithAudio}.`;
+    }
+
+    // =========================================================================
+    // NOTE MODAL (Add / Edit + Live Normalizer Tester)
+    // =========================================================================
+    function updateNoteModalPreview() {
+      const raw = document.getElementById('noteTextInput').value;
+      const norm = normalizarTextoPlanta(raw, glossary);
+      const autoCat = autoCategorizar(norm);
+      const catSel = document.getElementById('noteCatSelect').value;
+      const effectiveCat = catSel === 'AUTO' ? autoCat : catSel;
+
+      document.getElementById('previewNormText').textContent = norm || 'Escribe o pulsa un ejemplo arriba para probar la normalización...';
+      const badge = document.getElementById('previewAutoCat');
+      badge.textContent = effectiveCat;
+      badge.className = 'cat-badge cat-' + effectiveCat;
+
+      const chips = extraerChips(norm);
+      document.getElementById('previewChips').innerHTML = chips.map((c) => {
+        const cls = (c.kind === 'ref' || c.kind === 'code') ? 'chip amber' : 'chip';
+        return `<span class="${cls}">${escapeHtml(c.value)}</span>`;
+      }).join('');
+    }
+
+    function openNoteModal(noteId, prefillText) {
+      editingNoteId = noteId || null;
+      const titleEl = document.getElementById('noteModalTitle');
+      const ta = document.getElementById('noteTextInput');
+      const sel = document.getElementById('noteCatSelect');
+      const editOpts = document.getElementById('editOptionsRow');
+      const chkNorm = document.getElementById('chkUseNormOnSave');
+
+      if (editingNoteId) {
+        const n = notes.find((x) => x.id === editingNoteId);
+        if (!n) return;
+        titleEl.textContent = 'Editar nota';
+        ta.value = n.rawText || n.text || '';
+        sel.value = n.category || 'AUTO';
+        editOpts.style.display = 'flex';
+        chkNorm.checked = true;
+      } else {
+        titleEl.textContent = 'Nueva nota escrita';
+        ta.value = prefillText || '';
+        sel.value = 'AUTO';
+        editOpts.style.display = 'none';
+        chkNorm.checked = true;
+      }
+      updateNoteModalPreview();
+      openModal('noteModal');
+    }
+
+    function saveNoteFromModal() {
+      const raw = document.getElementById('noteTextInput').value.trim();
+      if (!raw) {
+        showToast('Escribe algún texto antes de guardar');
+        return;
+      }
+      const useNorm = document.getElementById('chkUseNormOnSave').checked;
+      const norm = normalizarTextoPlanta(raw, glossary);
+      const finalText = useNorm ? norm : raw;
+      const selCat = document.getElementById('noteCatSelect').value;
+      const category = selCat === 'AUTO' ? autoCategorizar(finalText) : selCat;
+      const now = Date.now();
+
+      if (editingNoteId) {
+        const n = notes.find((x) => x.id === editingNoteId);
+        if (n) {
+          n.rawText = raw;
+          n.text = finalText;
+          n.category = category;
+          n.updatedAt = now;
+        }
+        showToast('Nota actualizada');
+      } else {
+        notes.unshift({
+          id: genId(),
+          text: finalText,
+          rawText: raw,
+          category,
+          done: false,
+          hasAudio: false,
+          createdAt: now,
+          updatedAt: now
+        });
+        showToast('Nota guardada');
+      }
+      saveNotes();
+      closeModal('noteModal');
+      renderNotes();
+      vibrate(30);
+    }
+
+    // =========================================================================
+    // HYBRID RECORDING (Web Speech API + MediaRecorder -> IndexedDB)
+    // =========================================================================
+    function updateRecUI(active) {
+      const micBtn = document.getElementById('btnMic');
+      const idle = document.getElementById('micIconIdle');
+      const stop = document.getElementById('micIconStop');
+      const panel = document.getElementById('recPanel');
+      micBtn.classList.toggle('recording', active);
+      idle.style.display = active ? 'none' : 'block';
+      stop.style.display = active ? 'block' : 'none';
+      panel.classList.toggle('show', active);
+    }
+
+    function renderLiveTranscript() {
+      const el = document.getElementById('liveTranscript');
+      if (!finalTranscript && !interimTranscript) {
+        el.innerHTML = '<span class="placeholder">Habla claro cerca del micrófono...</span>';
+        return;
+      }
+      el.innerHTML = `${escapeHtml(finalTranscript)} <span class="interim">${escapeHtml(interimTranscript)}</span>`;
+      el.scrollTop = el.scrollHeight;
+    }
+
+    function showInsecureMicNotice() {
+      document.getElementById('infoModalTitle').textContent = isFileProtocol ? 'Micrófono bloqueado en file://' : 'Micrófono no disponible';
+      document.getElementById('infoModalText').textContent = isFileProtocol
+        ? 'Estás abriendo index.html directamente desde la carpeta (file://). Por seguridad, el navegador bloquea el micrófono y la instalación PWA en esta ruta. Puedes probar todo lo demás ahora mismo (notas manuales, normalizador de números y referencias, chips, glosario y copia JSON). Para probar la voz, ábrelo mediante localhost o súbelo a GitHub Pages (https://).'
+        : 'Este navegador o contexto no permite acceso al micrófono. Puedes usar el botón de nota escrita y el probador del normalizador en cualquier momento.';
+      openModal('infoModal');
+    }
+
+    async function startRecording() {
+      if (isFileProtocol || !isSecureForMic) {
+        showInsecureMicNotice();
+        return;
+      }
+
+      const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+      const canMediaRec = typeof MediaRecorder !== 'undefined' && navigator.mediaDevices && navigator.mediaDevices.getUserMedia;
+
+      if (!SpeechRec && !canMediaRec) {
+        showInsecureMicNotice();
+        return;
+      }
+
+      vibrate(45);
+      isRecording = true;
+      recCanceling = false;
+      finalTranscript = '';
+      interimTranscript = '';
+      audioChunks = [];
+      activeRecNoteId = genId();
+      recStartTime = Date.now();
+      updateRecUI(true);
+      renderLiveTranscript();
+
+      const timerEl = document.getElementById('recTimer');
+      timerEl.textContent = '00:00';
+      if (recTimerInterval) clearInterval(recTimerInterval);
+      recTimerInterval = setInterval(() => {
+        const secs = Math.floor((Date.now() - recStartTime) / 1000);
+        timerEl.textContent = `${String(Math.floor(secs / 60)).padStart(2, '0')}:${String(secs % 60).padStart(2, '0')}`;
+      }, 250);
+
+      let hasAudioRec = false;
+      let hasSpeechRec = false;
+
+      // 1) Offline audio backup via MediaRecorder
+      if (canMediaRec) {
+        try {
+          mediaStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+          let mimeType = '';
+          if (MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported('audio/webm;codecs=opus')) {
+            mimeType = 'audio/webm;codecs=opus';
+          } else if (MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported('audio/webm')) {
+            mimeType = 'audio/webm';
+          }
+          mediaRecorder = mimeType ? new MediaRecorder(mediaStream, { mimeType }) : new MediaRecorder(mediaStream);
+          mediaRecorder.ondataavailable = (ev) => {
+            if (ev.data && ev.data.size > 0) audioChunks.push(ev.data);
+          };
+          mediaRecorder.start(400);
+          hasAudioRec = true;
+        } catch (err) {
+          hasAudioRec = false;
+          showToast('Permiso de audio bloqueado; intentando solo dictado');
+        }
+      }
+
+      // 2) Live transcription via Web Speech API
+      if (SpeechRec) {
+        try {
+          recognition = new SpeechRec();
+          recognition.lang = 'es-ES';
+          recognition.continuous = true;
+          recognition.interimResults = true;
+
+          recognition.onresult = (event) => {
+            let newInterim = '';
+            for (let i = event.resultIndex; i < event.results.length; i++) {
+              const transcript = event.results[i][0].transcript;
+              if (event.results[i].isFinal) {
+                finalTranscript = (finalTranscript + ' ' + transcript).trim();
+              } else {
+                newInterim += transcript;
+              }
+            }
+            interimTranscript = newInterim.trim();
+            renderLiveTranscript();
+          };
+
+          recognition.onerror = (ev) => {
+            if (ev.error === 'not-allowed' || ev.error === 'service-not-allowed') {
+              document.getElementById('recModeNote').textContent = hasAudioRec
+                ? 'Dictado bloqueado · Guardando audio offline'
+                : 'Permiso de micrófono denegado';
+            } else if (ev.error === 'network') {
+              document.getElementById('recModeNote').textContent = hasAudioRec
+                ? 'Sin red para dictado · Guardando audio offline'
+                : 'Sin conexión para dictado';
+            }
+          };
+
+          recognition.onend = () => {
+            if (isRecording && !recCanceling && recognition) {
+              try { recognition.start(); } catch (e) { /* ignore */ }
+            }
+          };
+
+          recognition.start();
+          hasSpeechRec = true;
+        } catch (e) {
+          hasSpeechRec = false;
+        }
+      }
+
+      if (hasSpeechRec && hasAudioRec) {
+        document.getElementById('recModeNote').textContent = 'Dictado en vivo (es-ES) + Respaldo de audio offline';
+      } else if (hasAudioRec) {
+        document.getElementById('recModeNote').textContent = 'Solo audio offline (dictado no disponible)';
+      } else if (hasSpeechRec) {
+        document.getElementById('recModeNote').textContent = 'Solo dictado en vivo (MediaRecorder no disponible)';
+      } else {
+        stopRecording(true);
+        showInsecureMicNotice();
+      }
+    }
+
+    async function stopRecording(cancel) {
+      if (!isRecording) return;
+      recCanceling = Boolean(cancel);
+      isRecording = false;
+      vibrate(cancel ? 20 : [35, 30, 35]);
+
+      if (recTimerInterval) {
+        clearInterval(recTimerInterval);
+        recTimerInterval = null;
+      }
+
+      if (recognition) {
+        const recRef = recognition;
+        recognition = null;
+        try { recRef.onend = null; recRef.stop(); } catch (e) { /* ignore */ }
+      }
+
+      let audioBlob = null;
+      if (mediaRecorder) {
+        const mr = mediaRecorder;
+        mediaRecorder = null;
+        audioBlob = await new Promise((resolve) => {
+          if (mr.state === 'inactive') {
+            resolve(audioChunks.length ? new Blob(audioChunks, { type: mr.mimeType || 'audio/webm' }) : null);
+            return;
+          }
+          mr.onstop = () => {
+            resolve(audioChunks.length ? new Blob(audioChunks, { type: mr.mimeType || 'audio/webm' }) : null);
+          };
+          try { mr.stop(); } catch (e) { resolve(null); }
+        });
+      }
+
+      if (mediaStream) {
+        mediaStream.getTracks().forEach((t) => { try { t.stop(); } catch (e) { /* ignore */ } });
+        mediaStream = null;
+      }
+
+      updateRecUI(false);
+
+      if (cancel) {
+        showToast('Grabación cancelada');
+        return;
+      }
+
+      const raw = (finalTranscript + ' ' + interimTranscript).trim();
+      if (!raw && !audioBlob) {
+        showToast('No se captó voz ni audio');
+        return;
+      }
+
+      const noteId = activeRecNoteId || genId();
+      let savedAudio = false;
+      if (audioBlob && audioBlob.size > 0) {
+        try {
+          await saveAudioBlob(noteId, audioBlob);
+          savedAudio = true;
+        } catch (e) {
+          savedAudio = false;
+        }
+      }
+
+      const norm = raw ? normalizarTextoPlanta(raw, glossary) : '';
+      const category = autoCategorizar(norm);
+      const now = Date.now();
+
+      notes.unshift({
+        id: noteId,
+        text: norm,
+        rawText: raw,
+        category,
+        done: false,
+        hasAudio: savedAudio,
+        createdAt: now,
+        updatedAt: now
+      });
+      saveNotes();
+      renderNotes();
+      showToast(savedAudio ? 'Nota guardada con respaldo de audio' : 'Nota guardada');
+    }
+
+    // =========================================================================
+    // SUMMARY EXPORT (.txt / .md) & JSON BACKUP
+    // =========================================================================
+    function getSummaryNotes() {
+      const scopeEl = document.querySelector('input[name="summaryScope"]:checked');
+      const scope = scopeEl ? scopeEl.value : 'today';
+      return notes.filter((n) => {
+        if (scope === 'today') return isToday(n.createdAt);
+        if (scope === 'pending') return !n.done;
+        return true;
+      });
+    }
+
+    function buildSummaryText(asMarkdown) {
+      const list = getSummaryNotes();
+      const dateStr = new Date().toLocaleString('es-ES');
+      if (asMarkdown) {
+        const lines = [`# VozPlanta — Resumen (${dateStr})`, ''];
+        if (list.length === 0) lines.push('_Sin notas en este filtro._');
+        for (const n of list) {
+          const check = n.done ? 'x' : ' ';
+          lines.push(`- [${check}] **[${n.category}]** (${formatDateTime(n.createdAt)}) ${n.text || '(Audio sin transcripción)'}`);
+        }
+        return lines.join('\n');
+      }
+      const lines = [`VOZPLANTA — RESUMEN (${dateStr})`, ''];
+      if (list.length === 0) lines.push('Sin notas en este filtro.');
+      for (const n of list) {
+        const mark = n.done ? '[HECHA]' : '[PEND.]';
+        lines.push(`${mark} [${n.category}] ${formatDateTime(n.createdAt)} — ${n.text || '(Audio sin transcripción)'}`);
+      }
+      return lines.join('\n');
+    }
+
+    function shareNoteWhatsApp(note) {
+      const shareText = `[${note.category}] ${note.text || '(Nota con audio local)'}`;
+      if (navigator.share) {
+        navigator.share({ title: 'VozPlanta', text: shareText }).catch(() => {
+          copyToClipboard(shareText, 'Texto copiado para compartir');
+        });
+        return;
+      }
+      const waUrl = `https://wa.me/?text=${encodeURIComponent(shareText)}`;
+      const win = window.open(waUrl, '_blank', 'noopener,noreferrer');
+      if (!win) {
+        copyToClipboard(shareText, 'Texto copiado para WhatsApp');
+      }
+    }
+
+    // =========================================================================
+    // EVENT BINDINGS
+    // =========================================================================
+    document.getElementById('btnCloseBanner').addEventListener('click', () => {
+      document.getElementById('fileBanner').classList.remove('show');
+    });
+    document.getElementById('btnBannerTestNote').addEventListener('click', () => {
+      openNoteModal(null, SAMPLE_PHRASES[0]);
+    });
+
+    document.getElementById('searchInput').addEventListener('input', (e) => {
+      filters.search = e.target.value;
+      document.getElementById('searchClear').classList.toggle('show', Boolean(filters.search));
+      renderNotes();
+    });
+    document.getElementById('searchClear').addEventListener('click', () => {
+      filters.search = '';
+      document.getElementById('searchInput').value = '';
+      document.getElementById('searchClear').classList.remove('show');
+      renderNotes();
+    });
+
+    document.getElementById('categoryPills').addEventListener('click', (e) => {
+      const btn = e.target.closest('.pill');
+      if (!btn) return;
+      filters.category = btn.dataset.cat;
+      renderCategoryPills();
+      renderNotes();
+    });
+
+    document.getElementById('statusFilter').addEventListener('click', (e) => {
+      const btn = e.target.closest('.seg-btn');
+      if (!btn) return;
+      filters.status = btn.dataset.status;
+      syncSegButtons();
+      renderNotes();
+    });
+
+    document.getElementById('dateFilter').addEventListener('click', (e) => {
+      const btn = e.target.closest('.seg-btn');
+      if (!btn) return;
+      filters.date = btn.dataset.date;
+      syncSegButtons();
+      renderNotes();
+    });
+
+    // Notes list delegated actions
+    document.getElementById('notesList').addEventListener('click', async (e) => {
+      const btn = e.target.closest('[data-action]');
+      if (!btn) return;
+      const action = btn.dataset.action;
+      const id = btn.dataset.id;
+
+      if (action === 'copy-chip') {
+        copyToClipboard(btn.dataset.chip, `Chip copiado: ${btn.dataset.chip}`);
+        return;
+      }
+
+      const note = notes.find((n) => n.id === id);
+      if (!note) return;
+
+      if (action === 'toggle-done') {
+        note.done = !note.done;
+        note.updatedAt = Date.now();
+        saveNotes();
+        renderNotes();
+        vibrate(25);
+      } else if (action === 'copy') {
+        copyToClipboard(note.text || note.rawText || '', 'Texto de la nota copiado');
+      } else if (action === 'share') {
+        shareNoteWhatsApp(note);
+      } else if (action === 'edit') {
+        openNoteModal(note.id);
+      } else if (action === 'restore-raw') {
+        note.text = note.rawText;
+        note.updatedAt = Date.now();
+        saveNotes();
+        renderNotes();
+        showToast('Texto original restaurado');
+      } else if (action === 'del-audio') {
+        askConfirm('Quitar audio local', '¿Eliminar el clip de audio de esta nota para liberar espacio? El texto se conservará.', async () => {
+          await deleteAudioBlob(note.id);
+          note.hasAudio = false;
+          note.updatedAt = Date.now();
+          saveNotes();
+          renderNotes();
+          showToast('Audio eliminado');
+        }, 'Quitar audio');
+      } else if (action === 'delete') {
+        askConfirm('Borrar nota', '¿Seguro que quieres eliminar esta nota permanentemente?', async () => {
+          if (note.hasAudio) await deleteAudioBlob(note.id);
+          notes = notes.filter((n) => n.id !== note.id);
+          saveNotes();
+          renderNotes();
+          showToast('Nota borrada');
+        }, 'Borrar');
+      }
+    });
+
+    // Dock controls
+    document.getElementById('btnMic').addEventListener('click', () => {
+      if (isRecording) stopRecording(false);
+      else startRecording();
+    });
+    document.getElementById('btnRecCancel').addEventListener('click', () => stopRecording(true));
+    document.getElementById('btnRecSave').addEventListener('click', () => stopRecording(false));
+    document.getElementById('btnQuickText').addEventListener('click', () => openNoteModal(null));
+    document.getElementById('btnDockTest').addEventListener('click', () => openNoteModal(null, SAMPLE_PHRASES[0]));
+
+    // Modal close buttons + backdrop click
+    document.querySelectorAll('[data-close]').forEach((btn) => {
+      btn.addEventListener('click', () => closeModal(btn.dataset.close));
+    });
+    document.querySelectorAll('.modal-backdrop').forEach((bd) => {
+      bd.addEventListener('click', (e) => {
+        if (e.target === bd) closeModal(bd.id);
+      });
+    });
+
+    // Note modal controls
+    document.getElementById('noteTextInput').addEventListener('input', updateNoteModalPreview);
+    document.getElementById('noteCatSelect').addEventListener('change', updateNoteModalPreview);
+    document.getElementById('btnSaveNote').addEventListener('click', saveNoteFromModal);
+    document.getElementById('btnReapplyNorm').addEventListener('click', () => {
+      updateNoteModalPreview();
+      showToast('Normalizador y glosario reaplicados');
+    });
+    document.querySelectorAll('[data-sample]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const idx = Number(btn.dataset.sample);
+        document.getElementById('noteTextInput').value = SAMPLE_PHRASES[idx] || SAMPLE_PHRASES[0];
+        document.getElementById('noteCatSelect').value = 'AUTO';
+        updateNoteModalPreview();
+      });
+    });
+
+    // Info modal quick action
+    document.getElementById('btnInfoOpenManual').addEventListener('click', () => {
+      closeModal('infoModal');
+      openNoteModal(null, SAMPLE_PHRASES[0]);
+    });
+
+    // Confirm modal action
+    document.getElementById('btnConfirmOk').addEventListener('click', () => {
+      const cb = confirmCallback;
+      confirmCallback = null;
+      closeModal('confirmModal');
+      if (typeof cb === 'function') cb();
+    });
+
+    // Glossary modal
+    document.getElementById('btnOpenGlossary').addEventListener('click', () => {
+      renderGlossaryList();
+      openModal('glossaryModal');
+    });
+    document.getElementById('btnAddGlossary').addEventListener('click', () => {
+      const from = document.getElementById('gFromInput').value.trim();
+      const to = document.getElementById('gToInput').value.trim();
+      if (!from || !to) {
+        showToast('Completa ambos campos del glosario');
+        return;
+      }
+      const existingIdx = glossary.findIndex((g) => g.from.toLowerCase() === from.toLowerCase());
+      if (existingIdx >= 0) glossary[existingIdx].to = to;
+      else glossary.unshift({ from, to });
+      document.getElementById('gFromInput').value = '';
+      document.getElementById('gToInput').value = '';
+      saveGlossary();
+      renderGlossaryList();
+      showToast('Regla guardada');
+    });
+    document.getElementById('glossaryList').addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-del-g]');
+      if (!btn) return;
+      glossary.splice(Number(btn.dataset.delG), 1);
+      saveGlossary();
+      renderGlossaryList();
+      showToast('Regla eliminada');
+    });
+    document.getElementById('btnResetGlossary').addEventListener('click', () => {
+      glossary = DEFAULT_GLOSSARY.map((g) => Object.assign({}, g));
+      saveGlossary();
+      renderGlossaryList();
+      showToast('Glosario base restaurado');
+    });
+    document.getElementById('btnReapplyAll').addEventListener('click', () => {
+      const now = Date.now();
+      for (const n of notes) {
+        const base = n.rawText || n.text || '';
+        n.text = normalizarTextoPlanta(base, glossary);
+        n.updatedAt = now;
+      }
+      saveNotes();
+      renderNotes();
+      showToast('Glosario y normalizador reaplicados');
+    });
+
+    // Backup modal
+    document.getElementById('btnOpenBackup').addEventListener('click', () => {
+      refreshBackupStats();
+      openModal('backupModal');
+    });
+    document.getElementById('btnCleanDoneAudios').addEventListener('click', async () => {
+      const doneAudioNotes = notes.filter((n) => n.done && n.hasAudio);
+      if (doneAudioNotes.length === 0) {
+        showToast('No hay audios en notas hechas');
+        return;
+      }
+      for (const n of doneAudioNotes) {
+        await deleteAudioBlob(n.id);
+        n.hasAudio = false;
+      }
+      saveNotes();
+      renderNotes();
+      refreshBackupStats();
+      showToast(`Eliminados ${doneAudioNotes.length} audios de notas hechas`);
+    });
+    document.getElementById('btnExportTxt').addEventListener('click', () => {
+      const stamp = new Date().toISOString().slice(0, 10);
+      downloadTextFile(`VozPlanta-resumen-${stamp}.txt`, buildSummaryText(false), 'text/plain;charset=utf-8');
+      showToast('Resumen .txt descargado');
+    });
+    document.getElementById('btnExportMd').addEventListener('click', () => {
+      const stamp = new Date().toISOString().slice(0, 10);
+      downloadTextFile(`VozPlanta-resumen-${stamp}.md`, buildSummaryText(true), 'text/markdown;charset=utf-8');
+      showToast('Resumen .md descargado');
+    });
+    document.getElementById('btnCopySummary').addEventListener('click', () => {
+      copyToClipboard(buildSummaryText(false), 'Resumen copiado');
+    });
+    document.getElementById('btnExportJson').addEventListener('click', () => {
+      const payload = {
+        app: 'VozPlanta',
+        version: 1,
+        exportedAt: new Date().toISOString(),
+        notes: notes.map((n) => Object.assign({}, n, { hasAudio: false })),
+        glossary
+      };
+      const stamp = new Date().toISOString().slice(0, 10);
+      downloadTextFile(`VozPlanta-backup-${stamp}.json`, JSON.stringify(payload, null, 2), 'application/json');
+      showToast('Backup JSON descargado');
+    });
+    document.getElementById('btnImportJson').addEventListener('click', () => {
+      document.getElementById('importFileInput').click();
+    });
+    document.getElementById('importFileInput').addEventListener('change', (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const modeEl = document.querySelector('input[name="importMode"]:checked');
+      const mode = modeEl ? modeEl.value : 'merge';
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(String(reader.result));
+          const result = fusionarBackupJson({ notes, glossary }, parsed, mode);
+          notes = result.notes;
+          glossary = result.glossary;
+          saveNotes();
+          saveGlossary();
+          renderNotes();
+          renderGlossaryList();
+          refreshBackupStats();
+          showToast(mode === 'replace'
+            ? `Reemplazado: ${notes.length} notas`
+            : `Fusión: +${result.addedNotes} nuevas, ${result.updatedNotes} actualizadas`);
+        } catch (err) {
+          showToast('Archivo JSON inválido');
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = '';
+    });
+
+    // Init
+    renderEnvStatus();
+    renderCategoryPills();
+    syncSegButtons();
+    renderNotes();
+  })();
+  </script>
+</body>
+</html>
