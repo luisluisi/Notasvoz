@@ -1,4 +1,4 @@
-const CACHE_NAME = 'vozplanta-cache-v1';
+const CACHE_NAME = 'notasvoz-cache-v2';
 const ASSETS = [
   './',
   './index.html',
